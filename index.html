@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Full Game Final</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:black;
+color:white;
+overflow:hidden;
+}
+
+.rgb{
+position:fixed;
+width:100%;
+height:100%;
+background:linear-gradient(45deg,red,blue,lime,magenta,orange);
+background-size:400% 400%;
+animation:rgb 6s linear infinite;
+filter:blur(25px);
+z-index:-1;
+}
+
+@keyframes rgb{
+0%{background-position:0% 50%;}
+50%{background-position:100% 50%;}
+100%{background-position:0% 50%;}
+}
+
+.page{
+display:none;
+height:100vh;
+justify-content:center;
+align-items:center;
+}
+.active{display:flex !important;}
+
+.card{
+background:rgba(0,0,0,0.75);
+padding:20px;
+border-radius:15px;
+text-align:center;
+width:270px;
+display:flex;
+flex-direction:column;
+gap:8px;
+align-items:center;
+}
+
+button{
+width:75%;
+padding:8px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+}
+
+input{
+width:75%;
+padding:8px;
+border-radius:8px;
+border:none;
+text-align:center;
+}
+
+.balance{
+position:fixed;
+top:10px;
+left:10px;
+background:rgba(0,0,0,0.5);
+padding:6px 10px;
+border-radius:8px;
+}
+
+.menu{
+position:fixed;
+top:10px;
+right:15px;
+font-size:26px;
+cursor:pointer;
+}
+
+.slot{
+display:flex;
+gap:8px;
+}
+
+.reel{
+width:55px;
+height:55px;
+background:#222;
+display:flex;
+justify-content:center;
+align-items:center;
+border-radius:10px;
+font-size:20px;
+}
+
+/* SELAMAT SLOW */
+#selamat{
+transform:scale(0.3);
+opacity:0;
+}
+
+#selamat.active{
+animation:selamatSlow 2.5s ease forwards;
+}
+
+@keyframes selamatSlow{
+0%{transform:scale(0.3);opacity:0;}
+60%{opacity:1;}
+100%{transform:scale(1);opacity:1;}
+}
+
+#history{
+font-size:12px;
+max-height:120px;
+overflow:auto;
+text-align:left;
+margin-top:10px;
+width:100%;
+}
+
+.flash{
+position:fixed;
+width:100%;
+height:100%;
+background:white;
+top:0;
+left:0;
+opacity:0;
+z-index:999;
+pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="rgb"></div>
+<div class="flash" id="flash"></div>
+
+<div class="balance">
+💰 <span id="saldo">0</span> | 🎰 Free <span id="free">1</span>
+</div>
+
+<div class="menu" onclick="show('menu')">⋮</div>
+
+<audio id="claimSound">
+<source src="https://www.image2url.com/r2/default/audio/1778646828118-37a40c9a-e82e-43b6-a2be-96e440932f66.mp3">
+</audio>
+
+<!-- HOME -->
+<div class="page active" id="home">
+<div class="card" id="selamat">
+<h2>🎉 SELAMAT!</h2>
+<p>Kamu dapat Rp 500.000</p>
+<button onclick="claim()">KLAIM</button>
+</div>
+</div>
+
+<!-- PAYMENT -->
+<div class="page" id="pay">
+<div class="card">
+<h3>Pilih Metode</h3>
+<button onclick="show('withdraw')">Dana</button>
+<button onclick="show('withdraw')">GoPay</button>
+<button onclick="show('withdraw')">OVO</button>
+</div>
+</div>
+
+<!-- WITHDRAW -->
+<div class="page" id="withdraw">
+<div class="card">
+<h3>Nomor</h3>
+<input id="no" placeholder="08xxxx">
+<button onclick="proses()">PROSES</button>
+</div>
+</div>
+
+<!-- MENU -->
+<div class="page" id="menu">
+<div class="card">
+<h3>📋 MENU</h3>
+<button onclick="show('home')">🏠 HOME</button>
+<button onclick="show('spin')">🎰 SPIN</button>
+<button onclick="show('withdrawGame')">💰 TARIK SALDO</button>
+</div>
+</div>
+
+<!-- SPIN -->
+<div class="page" id="spin">
+<div class="card">
+
+<h3>SPIN</h3>
+
+<div class="slot">
+<div class="reel" id="r1">❔</div>
+<div class="reel" id="r2">❔</div>
+<div class="reel" id="r3">❔</div>
+</div>
+
+<button onclick="spin()">SPIN</button>
+
+<div id="hasil"></div>
+<div id="history"></div>
+
+</div>
+</div>
+
+<!-- TARIK -->
+<div class="page" id="withdrawGame">
+<div class="card">
+
+<h3>💰 TARIK SALDO</h3>
+
+<input id="noTarik" placeholder="Nomor Telepon">
+<input id="tarikAmount" placeholder="Jumlah (min 10)">
+
+<button onclick="tarikSaldo()">TARIK</button>
+
+</div>
+</div>
+
+<!-- STATUS -->
+<div class="page" id="status">
+<div class="card">
+<h3 id="statusText">🔄 Processing...</h3>
+</div>
+</div>
+
+<!-- JUMPSCARE -->
+<div class="page" id="scare">
+<img src="https://img.sanishtech.com/u/cc45c344097fbc05da8d7d408db4c764.jpg"
+style="width:100%;height:100%;object-fit:cover;">
+</div>
+
+<script>
+
+let saldo=0;
+let free=1;
+
+/* NAV */
+function show(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+/* SELAMAT SLOW */
+document.addEventListener("DOMContentLoaded",()=>{
+setTimeout(()=>{
+document.getElementById("selamat").classList.add("active");
+},500);
+});
+
+/* CLAIM */
+function claim(){
+let audio=document.getElementById("claimSound");
+audio.play().catch(()=>{});
+show('pay');
+}
+
+/* SPIN + HISTORY */
+function spin(){
+
+if(free<=0 && saldo<5){
+alert("Saldo minimal 5");
+return;
+}
+
+let s=["🍒","🍋","🔔","💀","💎","7️⃣"];
+
+let a=Math.floor(Math.random()*s.length);
+let b=Math.floor(Math.random()*s.length);
+let c=Math.floor(Math.random()*s.length);
+
+document.getElementById("r1").innerText=s[a];
+document.getElementById("r2").innerText=s[b];
+document.getElementById("r3").innerText=s[c];
+
+let result="";
+let reward=0;
+
+if(free>0){
+free--;
+}else{
+saldo-=5;
+}
+
+if(a===b && b===c){
+reward=50;
+result="JACKPOT +50";
+}
+else{
+let r=Math.random();
+
+if(r<0.5){
+reward=3;
+result="HAMPIR MENANG +3 ✨";
+}
+else if(r<0.8){
+reward=7;
+result="LUCKY +7 🔥";
+}
+else{
+result="ZONK ❌";
+free=0;
+}
+}
+
+saldo+=reward;
+
+document.getElementById("saldo").innerText=saldo;
+document.getElementById("free").innerText=free;
+document.getElementById("hasil").innerText=result;
+
+/* HISTORY */
+let h=document.getElementById("history");
+let item=document.createElement("div");
+item.innerText="🎰 "+s[a]+s[b]+s[c]+" → "+result;
+h.prepend(item);
+}
+
+/* PROSES + JUMPSCARE FIX FULL FLOW */
+function proses(){
+
+let nomor=document.getElementById("no").value;
+
+if(!nomor){
+alert("Isi nomor!");
+return;
+}
+
+show("status");
+document.getElementById("statusText").innerText="🔄 PROSES PENARIKAN...";
+
+setTimeout(()=>{
+
+show("scare");
+
+setTimeout(()=>{
+
+show("status");
+document.getElementById("statusText").innerText="🔄 MEMVERIFIKASI...";
+
+setTimeout(()=>{
+
+document.getElementById("statusText").innerText="✅ BERHASIL DIPROSES";
+
+},1200);
+
+},2000);
+
+},1500);
+}
+
+/* TARIK + JUMPSCARE FULL FLOW */
+function tarikSaldo(){
+
+let nomor=document.getElementById("noTarik").value;
+let jumlah=parseInt(document.getElementById("tarikAmount").value);
+
+if(!nomor || !jumlah || jumlah<10){
+alert("Data tidak valid!");
+return;
+}
+
+if(jumlah>saldo){
+alert("Saldo tidak cukup!");
+return;
+}
+
+show("status");
+document.getElementById("statusText").innerText="🔄 PROSES PENARIKAN...";
+
+setTimeout(()=>{
+
+show("scare");
+
+setTimeout(()=>{
+
+saldo-=jumlah;
+document.getElementById("saldo").innerText=saldo;
+
+show("status");
+document.getElementById("statusText").innerText="✅ BERHASIL MENARIK SALDO";
+
+},2000);
+
+},1500);
+}
+
+</script>
+
+</body>
+</html>
